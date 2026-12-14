@@ -109,3 +109,22 @@ The first selection conflicted with the detailed skip-and-retain rule. The later
 ## 11. Prompt-log implementation request
 
 > now do it
+
+## AI use, decisions, and verification
+
+AI was used to inspect the starter, implement the bounded service, draft tests and documentation, and run verification. The user supplied and clarified the business rules. The entries below summarize the assistant's relevant contributions and how they were treated.
+
+| Activity and response summary | Treatment and decision | Files and verification |
+|---|---|---|
+| **Service implementation:** proposed the JPA entities, repositories, REST API, exception mapping, and transactional enrollment/drop flow using a pessimistic lock on the offering. It added count checks, idempotent responses, prerequisite checks, and ID-ordered waitlist promotion. | Accepted and iterated against the stated requirements. The persisted learner course-code model and caller-supplied request list were used; no transcript integration or offering-creation API was added, consistent with scope. | `src/main/java/com/schwab/courses/` domain, repository, API, and service packages. Covered by the integration tests below. |
+| **Waitlist-policy ambiguity:** the initial form value said to remove an ineligible waiter, while the detailed rule said skip and retain. The assistant identified the conflict and asked for clarification. | The user clarified “skip and retain.” That explicit clarification was followed; removing the waiter was rejected. | `EnrollmentService` keeps ineligible entries in `WAITING`; `EnrollmentServiceIntegrationTests` covers skipping, retaining, and leaving a seat open when no candidate qualifies. |
+| **Focused tests:** proposed Spring integration tests for available/full capacity, duplicate enrollment, prerequisite rejection, FIFO promotion, drops, API error mapping, and concurrent enrollment. | Accepted and expanded to check rejoining at the back of the queue and seeded startup data. | `src/test/java/com/schwab/courses/EnrollmentServiceIntegrationTests.java` and `CoursesApplicationTests.java`. The last full `./mvnw test` run reported 12 tests, 0 failures, and 0 errors, including the concurrency case. |
+| **Sample startup data:** proposed H2 `data.sql` seed rows and deferred SQL initialization so Hibernate creates tables before the inserts. | Accepted for the development/test in-memory H2 database. The sample offering uses ID `1`; the seed keeps enrollment count consistent with active enrollments. | `src/main/resources/data.sql` and `src/main/resources/application.properties`. Startup tests check sample states and that the next generated offering ID is `2`. |
+| **Design and run documentation:** drafted the service/data/API/invariant/concurrency assumptions, setup commands, and scoped limitations. | Accepted and linked from the project help file. | `design.md` and `HELP.md`. Documentation-only edits were not separately test-run. |
+| **Implementation corrections during verification:** compiler/test feedback exposed lambda capture errors, the Spring Boot 4 `AutoConfigureMockMvc` package change, an unavailable repository `deleteAndFlush` method, and a missing test import. | The first drafts were edited rather than treated as correct: the service uses a saved learner local, the Boot 4 package, repository `delete` followed by `flush`, and the required import. | The affected service, API exception handler, and integration test sources. The full test run passed after these corrections. |
+
+### Review and verification notes
+
+- Verification evidence is the automated `./mvnw test` run above; it is not evidence that the implementation was tested against a production database or external transcript system.
+- The user provided the requirements and resolved the waitlist-policy conflict. A separate human code-review result is not recorded in this conversation, so this log does not claim one.
+- The prompt log records this conversation only. No prompts or verification from other sessions are represented here.
